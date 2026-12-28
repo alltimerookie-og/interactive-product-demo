@@ -26,7 +26,7 @@
   }
   .logo{width:180px;height:180px;border-radius:44px;margin:0 auto 18px;
         box-shadow:0 28px 60px rgba(0,0,0,0.5),0 0 0 1px rgba(244,245,247,0.08);
-        background:#12151b;}
+        background:#12151b;object-fit:cover;}
   .eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:800;
            letter-spacing:0.22em;text-transform:uppercase;color:var(--red-hi);
            margin:0 0 14px;}
@@ -52,15 +52,6 @@
   .video-wrap{border-radius:24px;overflow:hidden;background:#0a0c10;
                border:1px solid rgba(244,245,247,0.10);aspect-ratio:16/9;position:relative;}
   .video-wrap video{width:100%;height:100%;object-fit:cover;display:block;}
-  .poster-overlay{position:absolute;inset:0;display:grid;place-items:center;cursor:pointer;
-                   background:linear-gradient(0deg,#0b0e12 60%,transparent);}
-  .play{width:74px;height:74px;border-radius:50%;background:rgba(229,72,77,0.9);
-        display:grid;place-items:center;box-shadow:0 20px 40px rgba(0,0,0,0.4);}
-  .play::before{content:"";display:block;width:0;height:0;border-left:24px solid #fff;
-                border-top:14px solid transparent;border-bottom:14px solid transparent;
-                margin-left:4px;}
-  .social{width:1200px;height:630px;background:#0a0c10;border-radius:20px;overflow:hidden;
-          color:#c3c9d2;font-size:16px;display:grid;place-items:center;text-align:center;}
   .donate{background:var(--panel);border:1px solid var(--red);border-radius:24px;
            padding:34px;text-align:center;position:relative;overflow:hidden;
            box-shadow:0 30px 70px rgba(229,72,77,0.14);}
@@ -78,6 +69,7 @@
   .btn.patreon{background:linear-gradient(135deg,#f96854,#e34f4f);}
   .btn.hbc{background:linear-gradient(135deg,#1dbf8f,#00a37e);}
   .btn.gh{background:var(--red);border:1px solid rgba(255,255,255,0.2);}
+  .btn.disabled{opacity:0.5;pointer-events:none;cursor:not-allowed;}
   .small{font-size:13px;color:var(--muted);margin-top:16px;line-height:1.6;}
   .small a{color:var(--red-hi);text-decoration:none;}
   .small a:hover{text-decoration:underline;}
@@ -93,7 +85,7 @@
 
 <header class="hero">
   <div class="wrap">
-    <img class="logo" src="../assets/logo.png" alt="Interactive Product Demo logo">
+    <img class="logo" src="../assets/logo.jpg" alt="Interactive Product Demo logo">
     <p class="eyebrow">Agent skill · v1.0.1 · NoboDhara</p>
     <h1>Interactive<br><span>Product Demo</span></h1>
     <p class="tag">Turn “make me a demo” into a clickable, client-ready product demo in <strong>one HTML file</strong>. Works offline. Every screen size. Built-in comments.</p>
@@ -107,14 +99,10 @@
   </div>
 </header>
 
-<section class="section" style="grid-template-columns:1fr;">
+<section class="section" id="watch" style="grid-template-columns:1fr;">
   <div class="wrap">
     <div class="video-wrap">
-      <a class="poster-overlay" href="#watch">
-        <img src="../assets/video-poster.jpg" alt="Demo tour poster" style="width:100%;height:100%;object-fit:cover;display:block;">
-        <div class="play"></div>
-      </a>
-      <video id="watch" poster="assets/video-poster.jpg" controls preload="none">
+      <video id="tourVideo" poster="../assets/video-poster.jpg" controls preload="metadata" playsinline>
         <source src="../assets/demo-tour.mp4" type="video/mp4">
         Your browser does not support the video tag.
       </video>
@@ -128,17 +116,17 @@
 <section class="section">
   <div class="wrap">
     <div class="card">
-      <img src="../assets/hero.png" alt="Split desktop hero">
+      <img src="../assets/hero.png" alt="Split desktop hero" loading="lazy">
       <h3>Split v2 — money-splitting app</h3>
       <p>Groups, balances and add-expense flows on iPhone 16, Android, desktop and tablet.</p>
     </div>
     <div class="card">
-      <img src="../assets/clover-desktop.png" alt="Clover desktop">
+      <img src="../assets/clover-desktop.png" alt="Clover desktop" loading="lazy">
       <h3>Clover v1 — plant-care companion</h3>
       <p>Today view, check-ins, journal and offline state in one clickable demo.</p>
     </div>
     <div class="card">
-      <img src="../assets/kettle-desktop.png" alt="Kettle desktop">
+      <img src="../assets/kettle-desktop.png" alt="Kettle desktop" loading="lazy">
       <h3>Kettle cross-v1 — coffee ordering</h3>
       <p>Three-pane desktop menu with live order basket and QA states.</p>
     </div>
@@ -149,12 +137,12 @@
   <h2>I built this from Bangladesh.</h2>
   <p>I can’t use Payoneer, PayPal, Stripe or GitHub Sponsors payouts from here. If this skill helps you, any amount supports the next one.</p>
   <div class="btnrow">
-    <a class="btn gumroad" href="#gumroad" target="_blank" rel="noopener">Gumroad → BDT bank</a>
-    <a class="btn patreon" href="#patreon" target="_blank" rel="noopener">Patreon → BDT bank</a>
-    <a class="btn hbc" href="#hbc" target="_blank" rel="noopener">হবে নাকি Coffee → bKash/Nagad</a>
-    <a class="btn gh" href="#github-sponsors" target="_blank" rel="noopener">GitHub Sponsors (waitlist)</a>
+    <a class="btn gumroad" href="mailto:shefayet.dev@gmail.com?subject=Support%20via%20Gumroad" title="Replace with your Gumroad product URL">Gumroad → BDT bank</a>
+    <a class="btn patreon" href="mailto:shefayet.dev@gmail.com?subject=Support%20via%20Patreon" title="Replace with your Patreon URL">Patreon → BDT bank</a>
+    <a class="btn hbc" href="mailto:shefayet.dev@gmail.com?subject=Support%20via%20Hobe%20Naki%20Coffee" title="Replace with your Hobe Naki Coffee URL">होगा न Coffee → bKash/Nagad</a>
+    <a class="btn gh" href="https://github.com/sponsors/alltimerookie-og" title="Join the GitHub Sponsors waitlist" target="_blank" rel="noopener">GitHub Sponsors (waitlist)</a>
   </div>
-  <p class="small">Prefer a direct link? <a href="mailto:shefayet.dev@gmail.com">shefayet.dev@gmail.com</a> · www.nobodhara.tech</p>
+  <p class="small">Buttons currently open an email as a placeholder. Replace the <code>href</code> values with your real Gumroad / Patreon / होगा न Coffee / GitHub Sponsors URLs once you create those pages. Email: <a href="mailto:shefayet.dev@gmail.com">shefayet.dev@gmail.com</a> · Web: <a href="https://www.nobodhara.tech">www.nobodhara.tech</a></p>
 </section>
 
 <footer>
