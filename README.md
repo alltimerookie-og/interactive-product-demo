@@ -42,7 +42,7 @@ More phone/tablet shots are in `assets/`.
 
 ## Watch the tour
 
-[paste your GitHub attachment URL here on its own line — GitHub renders it as a video player]
+https://github.com/user-attachments/assets/e3261ef1-1cca-4bd4-92d6-baabea7a712e
 
 or open `assets/demo-tour.mp4` directly.
 
