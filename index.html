@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Interactive Product Demo — by Shefayet Hossain</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#0b0e12;--panel:#15181e;--ink:#f4f5f7;--muted:#a3aab6;
+    --red:#e5484d;--red-hi:#ff7a7e;--max:1200px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI","Helvetica Neue",system-ui,-apple-system,sans-serif;
+    line-height:1.55;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 20px;}
+  header.hero{
+    padding:72px 0 30px;text-align:center;
+    background:radial-gradient(900px 500px at 70% 10%,rgba(229,72,77,0.18),transparent 60%),
+                radial-gradient(700px 400px at 20% 100%,rgba(229,72,77,0.10),transparent 60%),
+                linear-gradient(170deg,#0c0f14 0%,#12151b 60%,#0b0e12 100%);
+    border-bottom:1px solid rgba(244,245,247,0.08);
+  }
+  .logo{width:180px;height:180px;border-radius:44px;margin:0 auto 18px;
+        box-shadow:0 28px 60px rgba(0,0,0,0.5),0 0 0 1px rgba(244,245,247,0.08);
+        background:#12151b;}
+  .eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:800;
+           letter-spacing:0.22em;text-transform:uppercase;color:var(--red-hi);
+           margin:0 0 14px;}
+  .eyebrow::before{content:"";width:30px;height:2px;background:var(--red);border-radius:2px;}
+  h1{font-size:clamp(32px,5vw,64px);line-height:1.04;letter-spacing:-0.03em;
+     font-weight:900;margin:0 0 16px;}
+  h1 span{color:var(--red)}
+  p.tag{font-size:clamp(17px,2vw,24px);color:#d5d9e0;margin:0 0 26px;max-width:720px;
+         margin-left:auto;margin-right:auto;font-weight:400;}
+  .chipbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  .chip{font-size:16px;font-weight:600;color:#e8eaee;padding:9px 18px;border-radius:999px;
+        background:rgba(244,245,247,0.07);border:1px solid rgba(244,245,247,0.13);}
+  .chip.hot{background:rgba(229,72,77,0.16);border-color:rgba(229,72,77,0.5);color:#ffd9da;}
+  h2{font-size:28px;margin:64px 0 24px;letter-spacing:-0.01em;color:var(--ink);}
+  .section{padding:28px 0;display:grid;gap:30px;}
+  .section .wrap{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;}
+  .card{background:var(--panel);border:1px solid rgba(244,245,247,0.10);
+        border-radius:20px;padding:22px;position:relative;overflow:hidden;}
+  .card img{width:100%;height:auto;display:block;border-radius:14px;margin-bottom:14px;
+             background:#12151b;}
+  .card h3{font-size:19px;margin:0 0 8px;}
+  .card p{font-size:15px;color:var(--muted);margin:0;}
+  .video-wrap{border-radius:24px;overflow:hidden;background:#0a0c10;
+               border:1px solid rgba(244,245,247,0.10);aspect-ratio:16/9;position:relative;}
+  .video-wrap video{width:100%;height:100%;object-fit:cover;display:block;}
+  .poster-overlay{position:absolute;inset:0;display:grid;place-items:center;cursor:pointer;
+                   background:linear-gradient(0deg,#0b0e12 60%,transparent);}
+  .play{width:74px;height:74px;border-radius:50%;background:rgba(229,72,77,0.9);
+        display:grid;place-items:center;box-shadow:0 20px 40px rgba(0,0,0,0.4);}
+  .play::before{content:"";display:block;width:0;height:0;border-left:24px solid #fff;
+                border-top:14px solid transparent;border-bottom:14px solid transparent;
+                margin-left:4px;}
+  .social{width:1200px;height:630px;background:#0a0c10;border-radius:20px;overflow:hidden;
+          color:#c3c9d2;font-size:16px;display:grid;place-items:center;text-align:center;}
+  .donate{background:var(--panel);border:1px solid var(--red);border-radius:24px;
+           padding:34px;text-align:center;position:relative;overflow:hidden;
+           box-shadow:0 30px 70px rgba(229,72,77,0.14);}
+  .donate::before{content:"";position:absolute;inset:-1px;background:linear-gradient(90deg,#ff7a7e,#e5484d,#b01f24);
+                  border-radius:24px;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+                  -webkit-mask-composite:destination-out;mask-composite:exclude;pointer-events:none;}
+  .donate h2{margin:0 0 10px;font-size:26px;}
+  .donate p{color:#d5d9e0;margin:0 0 24px;font-size:17px;max-width:620px;margin-left:auto;margin-right:auto;}
+  .btnrow{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:12px;
+       font-size:16px;font-weight:700;text-decoration:none;color:#fff;transition:transform .15s;}
+  .btn:hover{transform:translateY(-2px);}
+  .btn:active{transform:scale(0.97);}
+  .btn.gumroad{background:linear-gradient(135deg,#fb702d,#ff9d4d);}
+  .btn.patreon{background:linear-gradient(135deg,#f96854,#e34f4f);}
+  .btn.hbc{background:linear-gradient(135deg,#1dbf8f,#00a37e);}
+  .btn.gh{background:var(--red);border:1px solid rgba(255,255,255,0.2);}
+  .small{font-size:13px;color:var(--muted);margin-top:16px;line-height:1.6;}
+  .small a{color:var(--red-hi);text-decoration:none;}
+  .small a:hover{text-decoration:underline;}
+  footer{padding:56px 0 40px;color:var(--muted);font-size:14px;text-align:center;
+         border-top:1px solid rgba(244,245,247,0.08);}
+  @media (max-width:720px){
+    .logo{width:140px;height:140px;}
+    .donate{padding:26px 20px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="logo" src="assets/logo.png" alt="Interactive Product Demo logo">
+    <p class="eyebrow">Agent skill · v1.0.1 · NoboDhara</p>
+    <h1>Interactive<br><span>Product Demo</span></h1>
+    <p class="tag">Turn “make me a demo” into a clickable, client-ready product demo in <strong>one HTML file</strong>. Works offline. Every screen size. Built-in comments.</p>
+    <div class="chipbar">
+      <span class="chip hot">One HTML file</span>
+      <span class="chip">Works offline</span>
+      <span class="chip">Every screen size</span>
+      <span class="chip">Built-in comments</span>
+      <span class="chip">No build step</span>
+    </div>
+  </div>
+</header>
+
+<section class="section" style="grid-template-columns:1fr;">
+  <div class="wrap">
+    <div class="video-wrap">
+      <a class="poster-overlay" href="#watch">
+        <img src="assets/video-poster.jpg" alt="Demo tour poster" style="width:100%;height:100%;object-fit:cover;display:block;">
+        <div class="play"></div>
+      </a>
+      <video id="watch" poster="assets/video-poster.jpg" controls preload="none">
+        <source src="assets/demo-tour.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:15px;margin-top:12px;">
+      29-second silent tour — Split → Clover → Kettle, then the comment flow ending in a changes.txt export.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="card">
+      <img src="assets/hero.png" alt="Split desktop hero">
+      <h3>Split v2 — money-splitting app</h3>
+      <p>Groups, balances and add-expense flows on iPhone 16, Android, desktop and tablet.</p>
+    </div>
+    <div class="card">
+      <img src="assets/clover-desktop.png" alt="Clover desktop">
+      <h3>Clover v1 — plant-care companion</h3>
+      <p>Today view, check-ins, journal and offline state in one clickable demo.</p>
+    </div>
+    <div class="card">
+      <img src="assets/kettle-desktop.png" alt="Kettle desktop">
+      <h3>Kettle cross-v1 — coffee ordering</h3>
+      <p>Three-pane desktop menu with live order basket and QA states.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section donate">
+  <h2>I built this from Bangladesh.</h2>
+  <p>I can’t use Payoneer, PayPal, Stripe or GitHub Sponsors payouts from here. If this skill helps you, any amount supports the next one.</p>
+  <div class="btnrow">
+    <a class="btn gumroad" href="#gumroad" target="_blank" rel="noopener">Gumroad → BDT bank</a>
+    <a class="btn patreon" href="#patreon" target="_blank" rel="noopener">Patreon → BDT bank</a>
+    <a class="btn hbc" href="#hbc" target="_blank" rel="noopener">হবে নাকি Coffee → bKash/Nagad</a>
+    <a class="btn gh" href="#github-sponsors" target="_blank" rel="noopener">GitHub Sponsors (waitlist)</a>
+  </div>
+  <p class="small">Prefer a direct link? <a href="mailto:shefayet.dev@gmail.com">shefayet.dev@gmail.com</a> · www.nobodhara.tech</p>
+</section>
+
+<footer>
+  <div class="wrap">
+    © 2026 MD. Shefayet Hossain · NoboDhara (nobodhara.tech). All rights reserved.
+  </div>
+</footer>
+
+</body>
+</html>

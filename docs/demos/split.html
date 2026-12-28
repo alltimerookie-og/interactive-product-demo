@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Zoom stays enabled on purpose: desktop-sized mockups on a phone need pinch-zoom. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef2f0">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0d10">
+<title>Split — interactive prototype</title>
+<style>
+/* ===== Shell (presentation chrome). Mirrors the reference: one brand-tinted card with a hero rail, the device, and a floating control panel.
+   Theme follows the viewer's OS; the product inside has its own look. ===== */
+:root{color-scheme:light dark;--brand:#1f9d62;--brand-ink:#0d3b2a;--bg:color-mix(in srgb,var(--brand) 10%,#e8ebee);--panel:#fff;--ink:#14171c;--muted:#5a6370;--line:#dfe3e9;
+  --card:linear-gradient(135deg,color-mix(in srgb,var(--brand) 10%,#fff),#fff 55%,color-mix(in srgb,var(--brand) 6%,#fff));--seg:#eceff2;--active-bg:var(--brand-ink);--active-ink:#fff;
+  --accent:var(--brand);--shadow:0 1px 2px rgba(0,0,0,.06),0 14px 36px rgba(0,0,0,.14);--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);
+  /* style tokens (CONFIG.style overrides them): product look and motion */
+  --app-font:inherit;--ink-app:#14171c;--muted-app:#6b7480;--r-sm:12px;--r-md:16px;--r-lg:22px;--r-xl:30px;--press:.97;--dur-fast:.16s;--dur-enter:.26s;--tap:40px;--app-bg:#fff;--vvh:100dvh;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:color-mix(in srgb,var(--brand) 14%,#0b0d10);--panel:#171a20;--ink:#eceff3;--muted:#98a1ad;--line:#272c35;
+  --card:linear-gradient(135deg,color-mix(in srgb,var(--brand) 16%,#13161b),#13161b 60%);--seg:#232831;--active-bg:var(--brand);--active-ink:#04140c;--shadow:0 1px 2px rgba(0,0,0,.4),0 14px 36px rgba(0,0,0,.55)}}
+@media (pointer:coarse){:root{--tap:44px}}
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}   /* the page itself never scrolls */
+body{font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body[data-mode=immersive]{background:var(--app-bg)}
+body{-webkit-font-smoothing:antialiased}
+/* craft: every pressable answers the finger at once; only named properties transition; hover is gated so touch never sticks */
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  transition:transform var(--dur-fast) var(--ease-out),background-color var(--dur-fast) ease,color var(--dur-fast) ease,box-shadow var(--dur-fast) ease,opacity var(--dur-fast) ease}
+button:active{transform:scale(var(--press))}
+input,textarea,select{font-size:16px}   /* below 16px iOS zooms the page on focus */
+@media (hover:hover) and (pointer:fine){
+  .chip:not([aria-checked=true]):hover,.rb:not([aria-current=true]):hover,.pill:hover{background-color:color-mix(in srgb,var(--ink) 10%,transparent)}
+  .seg button[aria-pressed=false]:hover{color:var(--ink)}
+}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.shell{height:100%;max-height:var(--vvh);display:grid;grid-template-columns:minmax(0,1fr);min-height:0;background:var(--panel)}
+/* wide viewers: floating card, like the reference */
+/* wide: the card is laid out at a design size and scaled uniformly to the window, so it always fits like a slide (set in layout()) */
+body[data-layout=wide] .shell{position:absolute;left:0;top:0;transform-origin:0 0;max-height:none;border-radius:24px;background:var(--card);overflow:hidden;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent),0 2px 4px rgba(0,0,0,.04),0 28px 70px rgba(0,0,0,.14)}
+body[data-rails=both] .shell{grid-template-columns:minmax(230px,.85fr) minmax(0,1fr) 340px}
+body[data-rails=right] .shell{grid-template-columns:minmax(0,1fr) 340px}
+.rail-left{display:none;padding:32px 28px 32px 40px;overflow:hidden;align-content:center}
+body[data-rails=both] .rail-left{display:grid}
+.mark{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:32px;font-weight:800;color:#fff;margin-bottom:14px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--brand) 75%,#fff),var(--brand) 55%,var(--brand-ink));box-shadow:0 8px 20px color-mix(in srgb,var(--brand) 40%,transparent)}
+.wordmark{font-size:clamp(34px,4vw,52px);font-weight:800;letter-spacing:-.04em;line-height:1;margin:0 0 18px}
+.tagline{font-size:18px;line-height:1.25;margin:0 0 14px;font-weight:500;text-wrap:balance}.tagline em{display:block;font-style:normal;color:var(--brand)}
+.lead{color:var(--muted);margin:0 0 16px;max-width:34ch}
+.stats{font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);min-width:0;min-height:0}
+.toolbar{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:52px;border-bottom:1px solid var(--line);background:var(--panel)}
+body[data-mode=immersive] .toolbar{min-height:44px}
+.toolbar .name{font-weight:600;white-space:nowrap}
+/* wide: the toolbar disappears, or shrinks to a floating size switcher when the product needs one */
+body[data-layout=wide] .toolbar{background:transparent;border:0;justify-content:center;padding-top:14px;min-height:0}
+body[data-layout=wide] .toolbar .name,body[data-layout=wide][data-ratio=off] .toolbar{display:none}
+body[data-layout=wide] .ratio{flex:0 1 auto;flex-wrap:wrap;justify-content:center;overflow:visible}   /* no hidden scrolling strip on desktops */
+.ratio{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.ratio::-webkit-scrollbar{display:none}
+body[data-layout=compact] .ratio{-webkit-mask-image:linear-gradient(to right,#000 88%,transparent);mask-image:linear-gradient(to right,#000 88%,transparent);padding-right:14px}
+.chip{flex:none;min-height:var(--tap);padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;white-space:nowrap}
+.chip[aria-checked=true]{background:var(--active-bg);border-color:var(--active-bg);color:var(--active-ink)}
+.chip .dim{opacity:.7;margin-left:6px;font-size:12px}
+body[data-layout=compact] .chip .dim{display:none}
+.scale{font-size:12px;color:var(--muted);white-space:nowrap}
+.hint{grid-row:2;display:none;gap:8px;align-items:center;padding:8px 12px;background:#fff6dc;color:#4a3a00;font-size:13px;border-bottom:1px solid #ecd9a0}
+.hint[data-on]{display:flex}.hint span{flex:1}
+.stage{grid-row:3;position:relative;overflow:hidden;display:flex;padding:var(--pad,16px);min-height:0;min-width:0}
+body[data-viewer=mobile] .stage{overflow:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}   /* only phones may pan/scroll a scaled preview */
+body[data-mode=immersive] .stage{padding:0;overflow:hidden}
+body[data-viewer=large] #fitToggle{display:none}
+.fit{margin:auto;flex:none;position:relative}
+.device{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;background:var(--panel)}
+.device .screen{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--app-bg)}
+.device[data-kind=phone]{padding:12px;border-radius:50px;background:#0b0c0e;box-shadow:var(--shadow),inset 0 0 0 2px #2a2d33,0 0 0 1px rgba(255,255,255,.06)}
+.device[data-kind=phone] .screen{border-radius:38px}
+.device[data-kind=phone] .screen::after{content:"";position:absolute;left:50%;background:#000;z-index:5;pointer-events:none;display:none}
+.device[data-notch=island] .screen::after{display:block;top:10px;width:96px;height:28px;margin-left:-48px;border-radius:99px}
+.device[data-notch=punch] .screen::after{display:block;top:12px;width:14px;height:14px;margin-left:-7px;border-radius:50%}
+.device[data-kind=tablet]{padding:14px;border-radius:30px;background:#0b0c0e;box-shadow:var(--shadow)}
+.device[data-kind=tablet] .screen{border-radius:18px}
+.device[data-kind=browser],.device[data-kind=window]{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line),var(--shadow)}
+.titlebar{display:none;height:38px;flex:none;align-items:center;gap:7px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.device[data-kind=browser] .titlebar,.device[data-kind=window] .titlebar{display:flex}
+.titlebar i{width:11px;height:11px;border-radius:50%;background:#c9ced6}
+.titlebar .url{flex:1;max-width:520px;margin:0 auto;background:var(--bg);border-radius:8px;padding:3px 12px;text-align:center}
+.device[data-kind=window] .url{display:none}
+.device[data-kind=none]{background:transparent}
+/* Control panel: floating card (wide) / right drawer (medium) / bottom sheet (compact) */
+.inspector{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden;background:var(--panel);padding:16px}
+body[data-layout=wide] .inspector{margin:16px 16px 16px 0;border-radius:18px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent),0 1px 2px rgba(0,0,0,.04),0 12px 28px rgba(0,0,0,.08)}
+body[data-layout=medium] .inspector,body[data-layout=compact] .inspector{position:fixed;z-index:30;transition:transform .32s var(--ease-drawer)}
+body[data-layout=medium] .inspector{top:0;right:0;bottom:0;width:min(360px,92vw);transform:translateX(105%);padding-top:calc(16px + env(safe-area-inset-top));border-left:1px solid var(--line)}
+body[data-layout=compact] .inspector{left:0;right:0;bottom:0;max-height:80dvh;border-radius:18px 18px 0 0;border:1px solid var(--line);transform:translateY(105%);padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+body[data-open] .inspector{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s ease-out}
+body[data-open][data-layout=medium] .scrim,body[data-open][data-layout=compact] .scrim{opacity:1;pointer-events:auto}
+.phead{display:flex;align-items:center;gap:10px}
+.phead .mini{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(145deg,color-mix(in srgb,var(--brand) 75%,#fff),var(--brand-ink));flex:none}
+.phead .ptitle{flex:1;min-width:0;display:grid;line-height:1.2}.phead .ptitle span{font-size:12px;color:var(--muted)}
+.close{display:none}
+body[data-layout=medium] .close,body[data-layout=compact] .close{display:inline-block}
+body[data-layout=wide] [data-presenter-toggle]{display:none}   /* the panel is already a column here */
+.help{margin:0;color:var(--muted);font-size:13px}
+.pill{align-self:flex-start;min-height:34px;padding:0 12px;border:0;border-radius:99px;background:var(--seg)}
+.ctrls{display:grid;gap:8px;background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:12px;padding:10px}
+.ctrl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--seg);border-radius:10px;padding:3px;gap:3px}
+.seg:has(> :nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg button{min-height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:13px;color:var(--muted);white-space:nowrap;min-width:0}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+@media (pointer:coarse){.seg button{min-height:38px}.pill{min-height:40px}}
+.routes{flex:1;min-height:0;overflow:auto;padding-right:2px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);scrollbar-width:none}
+.routes::-webkit-scrollbar{display:none}
+.grp{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin:12px 0 6px}.grp:first-child{margin-top:2px}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rgrid>.rb:last-child:nth-child(odd){grid-column:1/-1}
+.rb{display:flex;align-items:center;gap:8px;min-height:var(--tap);padding:0 10px;border:0;border-radius:10px;text-align:left;font-size:13px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.rb b{font:500 11px var(--mono);color:var(--muted)}
+.rb[aria-current=true]{background:var(--active-bg);color:var(--active-ink)}.rb[aria-current=true] b{color:inherit;opacity:.65}
+.kbd-hint{font:11px var(--mono);color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--seg)}
+@media (pointer:coarse){.kbd-hint{display:none}}
+body[data-layout=compact] .routes{min-height:140px}
+body[data-viewer=large] .hint{display:none}   /* nothing for tablets/desktops to act on; the card is scaled to fit */
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== PRODUCT: replace everything between APP-START and APP-END. Keep the layout fluid (flex column + scrolling body),
+   never fixed pixel heights: the same app fills 360-430px phones and a 390x844 frame. ===== */
+/* APP-START */
+/* ===== Split product tokens ===== */
+.app{--bg:#f6f1e7;--surf:#fffdf8;--surf2:#ede6d8;--line:rgba(27,36,34,.10);--ink:#1b2422;--ink2:#5b6664;
+  --accent:var(--brand);--deep:var(--brand-ink);--tint:#e1efed;--tint2:#f0f7f6;--danger:#b4432f;--amber:#9a6b18;
+  --r:12px;--r2:16px;--r3:20px;
+  --sh:0 0 0 1px rgba(27,36,34,.07),0 2px 4px rgba(27,36,34,.04),0 14px 30px rgba(27,36,34,.07);
+  --sh2:0 0 0 1px rgba(27,36,34,.08),0 2px 6px rgba(27,36,34,.06);
+  height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:var(--app-font);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.app *{box-sizing:border-box}
+.app button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.app h1,.app h2,.app h3,.app p,.app ul,.app ol{margin:0;padding:0}
+.app h1,.app h2{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-weight:700;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.app h1{font-size:28px}.app h2{font-size:24px}
+.app .muted{color:var(--ink2);font-size:14px}
+.app .num{font-variant-numeric:tabular-nums}
+.app .ic{flex:none}
+.app .fake-status{display:none;justify-content:space-between;align-items:center;flex:none;height:44px;padding:12px 24px 0;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.device[data-kind=phone] .app .fake-status{display:flex}
+.app[data-p=android] .fake-status{height:46px;padding:14px 20px 0}
+.app[data-route=splash] .fake-status{position:absolute;inset:0 0 auto;z-index:6;color:#fff}
+
+/* frame */
+.app .frame{flex:1;min-height:0;display:flex}
+.app .col{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
+.app .scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 16px 24px;scrollbar-width:none}
+.app .scroll::-webkit-scrollbar,.app .onb::-webkit-scrollbar{display:none}
+.app .wrap{max-width:620px;margin:0 auto}
+
+/* brand */
+.app .logo{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;color:#fff;font-weight:800;font-size:19px;flex:none;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent) 58%,var(--deep));box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 32%,transparent)}
+.app .logo.sm{width:28px;height:28px;border-radius:9px;font-size:14px}
+.app .crumb{display:flex;align-items:center;gap:3px;min-height:44px;padding:0 8px 0 0;font-size:13.5px;font-weight:600;color:var(--ink2)}
+
+/* buttons */
+.app .cta{min-height:50px;padding:0 22px;border-radius:var(--r2);background:var(--accent);color:#fff;font-weight:650;font-size:15px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 8px 18px color-mix(in srgb,var(--accent) 28%,transparent);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.app .cta[disabled]{opacity:.5;box-shadow:none;cursor:not-allowed}
+.app .cta.block{width:100%}
+.app .cta.sm{min-height:38px;padding:0 16px;border-radius:11px;font-size:13.5px}
+.app .ghost{min-height:44px;padding:0 14px;border-radius:var(--r2);background:var(--surf);color:var(--ink);font-weight:600;font-size:14px;box-shadow:var(--sh2);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.app .link{min-height:44px;padding:0 10px;color:var(--accent);font-weight:600;font-size:14px}
+.app .ibtn{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--ink);flex:none}
+
+/* mobile top bars */
+.app .tbar{flex:none;display:flex;align-items:center;gap:4px;min-height:48px;padding:2px 8px}
+.app .tbar .ttl{flex:1;text-align:center;font-weight:650;font-size:16px}
+.app .tbar.apbar{min-height:58px;padding:4px 8px 4px 12px}
+.app[data-p=android] .tbar.apbar h1{font-size:21px;letter-spacing:-.01em;flex:1;padding:0 6px;font-family:var(--app-font);font-weight:700}
+
+/* web top nav */
+.app .webbar{flex:none;display:flex;align-items:center;gap:16px;min-height:64px;padding:0 22px;background:var(--surf);border-bottom:1px solid var(--line)}
+.app .wbrand{display:flex;align-items:center;gap:9px;font-weight:750;letter-spacing:-.02em;font-size:16px}
+.app .wnav{display:flex;gap:2px;margin-left:auto}
+.app .wnav-b{min-height:44px;padding:0 14px;border-radius:10px;color:var(--ink2);font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px}
+.app .wnav-b[aria-current=true]{color:var(--deep);font-weight:700;box-shadow:inset 0 -2px 0 var(--accent)}
+
+/* desktop sidebar + toolbar */
+.app .side{display:flex;flex-direction:column;gap:4px;width:240px;flex:none;padding:20px 14px;background:var(--surf);border-right:1px solid var(--line)}
+.app .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;font-size:17px;padding:0 8px 16px}
+.app .snav{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:10px;color:var(--ink2);font-weight:600;font-size:14px;text-align:left}
+.app .snav[aria-current=true]{background:var(--tint);color:var(--deep);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+.app .side .foot{margin-top:auto;padding:0 10px;color:var(--ink2);font-size:12px;line-height:1.5}
+.app .dtbar{flex:none;display:flex;align-items:center;gap:12px;min-height:58px;padding:0 26px;border-bottom:1px solid var(--line);background:var(--surf)}
+.app .dtbar h1{font-size:19px;font-family:var(--app-font);font-weight:700;flex:1}
+
+/* phone bottom navigation */
+.app .tabbar{flex:none;position:relative;display:flex;gap:2px;padding:4px 6px calc(6px + env(safe-area-inset-bottom));background:var(--surf);border-top:1px solid var(--line);z-index:4}
+.app .tabbar.android{border-top:0;box-shadow:0 -1px 0 var(--line);border-radius:14px 14px 0 0}
+.app[data-p=ios] .tabbar{padding-bottom:22px}
+.app[data-p=android] .tabbar{padding-bottom:14px}
+.app[data-p=ios] .tabbar .tb,.app[data-p=android] .tabbar .tb{padding-bottom:2px}
+.app .tabbar::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-radius:99px}
+.app[data-p=ios] .tabbar::after{bottom:8px;width:124px;height:5px;background:var(--ink);opacity:.88}
+.app[data-p=android] .tabbar::after{bottom:5px;width:104px;height:4px;background:var(--ink);opacity:.45}
+.app .tb{flex:1;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--ink2);border-radius:12px}
+.app .tb .tbic{display:grid;place-items:center;width:52px;height:28px;border-radius:99px}
+.app[data-p=ios] .tb[aria-current=true]{color:var(--accent)}
+.app[data-p=android] .tb[aria-current=true]{color:var(--deep)}
+.app[data-p=android] .tb[aria-current=true] .tbic{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+
+/* splash + onboarding */
+.app .splash{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:28px 24px 34px;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 60%,#04201e),var(--deep) 60%,color-mix(in srgb,var(--deep) 65%,#010c0b))}
+.app .splash p{font-size:15px;opacity:.9;max-width:32ch}
+.app .slogo{display:grid;place-items:center;width:64px;height:64px;border-radius:20px;background:rgba(255,255,255,.16);font-size:30px;font-weight:800;margin-bottom:auto}
+.app .sim{font-size:12px;opacity:.8;text-align:center}
+.app .onb{flex:1;min-height:0;overflow:auto;padding:22px 20px 34px;scrollbar-width:none}
+.app .onbin{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-top:30px}
+.app .field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--ink2)}
+.app .field input{height:48px;padding:0 14px;border-radius:var(--r2);border:1px solid var(--line);background:var(--surf);color:var(--ink);font:16px var(--app-font)}
+.app .field input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.app .field input[aria-invalid=true]{border-color:var(--danger)}
+.app .err{color:var(--danger);font-size:13px;font-weight:600}
+.app .hint{color:var(--ink2);font-size:12px}
+.app .tip{background:var(--surf);border-radius:var(--r3);box-shadow:var(--sh);padding:18px;display:flex;gap:14px;align-items:flex-start}
+.app .tip .tnum{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--deep);display:grid;place-items:center;font-weight:700;flex:none}
+.app .tip b{display:block;font-size:16px;margin-bottom:3px}
+.app .tip span{color:var(--ink2);font-size:13.5px}
+.app .dots{display:flex;gap:6px;justify-content:center;margin:4px 0 6px}
+.app .dots i{width:7px;height:7px;border-radius:50%;background:var(--surf2)}
+.app .dots i[data-on]{background:var(--accent);width:18px;border-radius:99px}
+
+/* groups list */
+.app .head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:14px 0 10px}
+.app .hello{color:var(--ink2);font-size:13px;font-weight:600;margin-top:2px}
+.app .gcard{background:var(--surf);border-radius:var(--r3);box-shadow:var(--sh);padding:16px;display:flex;align-items:center;gap:12px;position:relative;width:100%;text-align:left}
+.app .gswatch{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;
+  background:linear-gradient(150deg,hsl(var(--h) 42% 52%),hsl(var(--h) 46% 32%))}
+.app .ginfo{flex:1;min-width:0}
+.app .ginfo b{display:block;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.app .ginfo span{display:block;font-size:12px;color:var(--ink2)}
+.app .money{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.app .money.pos{color:var(--accent)}
+.app .money.neg{color:var(--danger)}
+.app .money.sq{color:var(--ink2);font-weight:600;font-size:13px}
+.app .money.big{font-family:Georgia,serif;font-size:32px;font-weight:700;letter-spacing:-.02em}
+.app .glabel{font-size:12px;color:var(--ink2);font-weight:600}
+.app .gsum{background:var(--surf);border-radius:var(--r3);box-shadow:var(--sh);padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:2px}
+.app .gsumrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+
+/* group detail */
+.app .gtop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 0 14px}
+.app .gtop h2{font-size:24px}
+.app .gtotal{text-align:right;font-size:11px;color:var(--ink2);font-weight:600}
+.app .gtotal .money{display:block;font-family:Georgia,serif;font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.app .erow{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0;border-top:1px solid var(--line)}
+.app .erow:first-child{border-top:0}
+.app .avatar{width:36px;height:36px;border-radius:50%;background:var(--tint);color:var(--deep);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.app .avatar.you{background:var(--accent);color:#fff}
+.app .erow .ei{flex:1;min-width:0}
+.app .erow .ei b{display:block;font-size:15px;font-weight:650}
+.app .erow .ei span{display:block;font-size:12px;color:var(--ink2)}
+.app .empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 20px;text-align:center;color:var(--ink2)}
+.app .empty b{color:var(--ink);font-size:18px}
+.app .empty svg{width:64px;height:64px;color:var(--accent)}
+.app .sk{height:64px;border-radius:var(--r2);background:var(--surf2);margin-bottom:8px}
+.app .pad{padding:4px 16px 0}
+
+/* add expense */
+.app .amtbox{display:flex;align-items:center;justify-content:center;gap:6px;padding:22px 0 10px}
+.app .amtbox span{font-family:Georgia,serif;font-size:32px;color:var(--ink2)}
+.app .amtbox input{width:190px;border:0;background:transparent;font-family:Georgia,serif;font-size:44px;font-weight:700;color:var(--ink);text-align:center;outline:none}
+.app .amtbox input:focus-visible{outline:2px solid var(--accent);border-radius:10px}
+.app .amtbox.bad input{color:var(--danger)}
+.app .chips{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
+.app .chips button{min-height:44px;padding:0 18px;border-radius:99px;background:var(--surf2);font-weight:650;font-size:14px;box-shadow:var(--sh2)}
+.app .chips button[aria-pressed=true]{background:var(--tint);color:var(--deep);box-shadow:inset 0 0 0 2px var(--accent)}
+.app .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surf2);border-radius:var(--r2);padding:4px;min-height:52px}
+.app .seg button{min-height:44px;border-radius:12px;font-weight:600;font-size:14px;color:var(--ink2);display:flex;align-items:center;justify-content:center;gap:6px}
+.app .seg button[aria-pressed=true]{background:var(--surf);color:var(--ink);box-shadow:var(--sh2);font-weight:700}
+.app .card{background:var(--surf);border-radius:var(--r3);box-shadow:var(--sh);padding:4px 16px}
+.app .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-top:1px solid var(--line);font-size:14px}
+.app .row:first-child{border-top:0}
+.app .foot{padding:0 16px 20px;max-width:652px;margin:0 auto;width:100%}
+.app .foot .cta{width:100%}
+.app .foot .link{display:block;margin:6px auto 0}
+
+/* settle */
+.app .brow{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0;border-top:1px solid var(--line)}
+.app .brow:first-child{border-top:0}
+.app .brow .bi{flex:1;min-width:0}
+.app .brow .bi b{display:block;font-size:15px;font-weight:650}
+.app .brow .bi span{display:block;font-size:12px;color:var(--ink2)}
+.app .square{display:flex;flex-direction:column;align-items:center;gap:8px;padding:36px 20px;text-align:center;color:var(--ink2)}
+.app .square svg{width:64px;height:64px;color:var(--accent)}
+.app .square b{color:var(--ink);font-size:18px}
+
+/* done */
+.app .done{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 20px 20px;text-align:center}
+.app .done svg{width:96px;height:96px;color:var(--accent)}
+.app .done svg circle,.app .done svg path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.app .done .cta{margin-top:8px;min-width:220px}
+
+/* banner + toast + switch */
+.app .banner{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;background:color-mix(in srgb,var(--amber) 10%,transparent);color:var(--amber);font-size:13px;font-weight:600;margin:8px 0}
+.app .note{font-size:12.5px;color:var(--ink2)}
+.app .toast{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:20;padding:12px 16px;border-radius:12px;background:var(--ink);color:#fff;font:14px/1.35 var(--app-font);text-align:center;opacity:0;transform:translateY(-6px);transition:opacity .2s var(--ease-out),transform .2s var(--ease-out);pointer-events:none}
+.app .toast[data-show]{opacity:1;transform:none}
+.app .sw{position:relative;width:48px;height:44px;display:grid;place-items:center;flex:none}
+.app .sw input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.app .sw i{width:44px;height:26px;border-radius:99px;background:var(--surf2);position:relative;transition:background-color .16s ease}
+.app .sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .16s var(--ease-out)}
+.app .sw input:checked+i{background:var(--accent)}
+.app .sw input:checked+i::after{transform:translateX(18px)}
+.app .sw input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+
+/* motion */
+.app[data-anim] .enter{animation:ce .25s var(--ease-out) both}
+@keyframes ce{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (hover:hover) and (pointer:fine){
+  .app .cta:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
+  .app .ghost:hover,.app .gcard:hover{background:var(--surf2)}
+  .app .chips button:hover{background:var(--tint2)}
+  .app .snav:hover,.app .wnav-b:hover{background-color:color-mix(in srgb,var(--ink) 6%,transparent)}
+}
+.app button:active{transform:scale(.97)}
+.app :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* container queries: layout follows the chosen preset */
+@container (min-width:560px){ .app .wrap{padding-left:8px;padding-right:8px} }
+@container (min-width:880px){ .app .grid{grid-template-columns:1fr 1fr} .app .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:12px} }
+@container (min-width:1080px){ .app .wrap{max-width:760px} .app .foot{max-width:792px} }
+.device .screen{container-type:inline-size}
+@media (prefers-reduced-motion:reduce){
+  .app *{animation:none!important;transition:none!important}
+}
+/* APP-END */
+
+/* ===== Client feedback (comment mode): hover-highlight + comment popover + changes.txt export.
+   Token-driven; follows light/dark automatically. ===== */
+#app.fb-mode, #app.fb-mode *{cursor:crosshair}
+.fb-hover{outline:2px solid var(--brand);outline-offset:-2px}
+.fb-marked{outline:1.5px dashed var(--brand);outline-offset:-1.5px;position:relative}
+.fb-row{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;min-height:var(--tap);color:var(--muted)}
+.fb-sw{position:relative;display:inline-block;width:30px;height:17px;flex:none}
+.fb-sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.fb-sw i{position:absolute;inset:0;background:var(--line);border-radius:17px;pointer-events:none;transition:background .15s ease}
+.fb-sw i::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s ease}
+.fb-sw input:checked + i{background:var(--brand)}
+.fb-sw input:checked + i::after{transform:translateX(13px)}
+.fb-sw input:focus-visible + i{outline:2px solid var(--brand);outline-offset:2px}
+.fb-export{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;background:transparent}
+@media (hover:hover) and (pointer:fine){.fb-export:not(:disabled):hover{border-color:var(--brand);color:var(--brand)}}
+.fb-export:disabled{opacity:.45;cursor:default}
+.fb-pop{position:fixed;z-index:9999;width:min(320px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow),0 22px 52px rgba(0,0,0,.28);padding:12px;font-size:13px;color:var(--ink)}
+.fb-pop-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.fb-pop-x{border:0;background:none;font-size:14px;color:var(--muted);cursor:pointer;padding:2px 4px}
+.fb-pop textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;
+  color:inherit;background:transparent;resize:vertical;box-sizing:border-box}
+.fb-pop textarea:focus{outline:none;border-color:var(--brand)}
+.fb-pop-a{display:flex;align-items:center;gap:6px;margin-top:8px;justify-content:flex-end}
+.fb-pop-loc{flex:1;min-width:0;color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb-pop .fb-del{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:none;color:#b3261e;font-size:12px}
+.fb-pop .fb-save{padding:6px 12px;border:1px solid var(--brand);border-radius:8px;background:var(--brand);color:#fff;font-size:12px}
+</style>
+</head>
+<body data-layout="compact" data-rails="none" data-mode="framed" data-ratio="off">
+<div class="shell">
+  <aside class="rail-left" aria-label="About this prototype">
+    <div class="mark" id="brandMark" aria-hidden="true"></div>
+    <h1 class="wordmark" id="brandName"></h1>
+    <p class="tagline" id="brandTag"></p>
+    <p class="lead" id="brandSummary"></p>
+    <div class="stats" id="brandStats"></div>
+  </aside>
+  <div class="main">
+    <header class="toolbar">
+      <span class="name" id="toolbarName"></span>
+      <nav class="ratio" data-ratio-changer role="radiogroup" aria-label="Viewport size" id="ratio"></nav>
+      <span class="scale" id="scaleLabel" aria-live="polite"></span>
+      <button class="chip" data-presenter-toggle aria-expanded="false" aria-controls="inspector">Presenter</button>
+    </header>
+    <div class="hint" id="hint"><span id="hintText"></span><button class="chip" id="fitToggle"></button></div>
+    <main class="stage" id="stage">
+      <div class="fit" id="fit"><div class="device" id="device" data-scale-root>
+        <div class="titlebar"><i></i><i></i><i></i><div class="url" id="urlText"></div></div>
+        <div class="screen"><div class="app" id="app" data-mockup-app></div><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
+      </div></div>
+    </main>
+  </div>
+  <aside class="inspector" id="inspector" aria-label="Presenter controls">
+    <div class="phead">
+      <span class="mini" id="miniMark" aria-hidden="true"></span>
+      <div class="ptitle"><strong id="pName"></strong><span>Clickable prototype</span></div>
+      <button class="chip" id="resetBtn">↻ Restart</button>
+      <button class="chip close" id="closeInspector" aria-label="Close controls">✕</button>
+    </div>
+    <p class="help" id="notes"></p>
+    <button class="pill" id="soundBtn" aria-pressed="true" hidden></button>
+    <div class="ctrls" id="ctrls"></div>
+    <div class="routes" id="routes"></div>
+    <div class="kbd-hint"><kbd>←</kbd><kbd>→</kbd> step through screens · <kbd>R</kbd> restart</div>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<script>
+/* ===== CONFIG: edit this first ===== */
+const CONFIG = {
+  name: 'Split', mark: 'S',
+  tagline: ['Settle up without', 'the math.'],
+  summary: 'A shared expense tracker for friends and flatmates: add what you paid, see who owes whom, settle in one tap. Built end-to-end through the skill workflow from an intake brief and a separate design agent.',
+  brand: '#0f6f6b', brandInk: '#0a4a47',
+  surface: 'cross', showRatioChanger: true, start: 'splash', sound: false,
+  style: {font: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', ink: '#1b2422', muted: '#5b6664', radii: [12, 16, 20]},
+  notes: 'Try Start as: Returning to see Maya’s settled balance, switch Connection: Offline and try to save an expense. Open a group, add an expense, then Mark settled on Balances.',
+  toggles: [
+    {key:'persona',    label:'Start as',   restart:true, options:[{id:'new',label:'New'},{id:'returning',label:'Returning'}]},
+    {key:'connection', label:'Connection', options:[{id:'online',label:'Online'},{id:'offline',label:'Offline'}]}
+  ]
+};
+const ROUTES = [
+  {id:'splash',   label:'Splash',    group:'Onboarding'},
+  {id:'signin',   label:'Sign in',   group:'Onboarding'},
+  {id:'tutorial', label:'Tutorial',  group:'Onboarding'},
+  {id:'groups',   label:'Groups',    group:'Core'},
+  {id:'group',    label:'Group',     group:'Core'},
+  {id:'add',      label:'Add expense', group:'Core'},
+  {id:'settle',   label:'Balances',  group:'Settle'},
+  {id:'done',     label:'Done',      group:'Settle'},
+  {id:'settings', label:'Settings',  group:'More'}
+];
+/* Presets: logical size of the product screen (CSS px). First entry = most representative. native:true = may fill a real phone. */
+const PH=(id,label,w,h,notch)=>({id,label,w,h,kind:'phone',native:true,notch});   // real logical sizes; notch: island | punch | none
+const IPHONE=PH('iphone16','iPhone 16',393,852,'island'), PIXEL=PH('pixel8','Pixel 8',412,915,'punch');
+const SETS = {
+  mobile:  [IPHONE, PIXEL, PH('s24','Galaxy S24',360,780,'punch'), PH('se','iPhone SE',375,667,'none'), PH('promax','Pro Max',440,956,'island')],
+  tablet:  [{id:'ipad',label:'iPad',w:820,h:1180,kind:'tablet'},{id:'ipad-mini',label:'iPad mini',w:744,h:1133,kind:'tablet'},{id:'ipad-pro',label:'iPad Pro 11"',w:834,h:1194,kind:'tablet'}],
+  desktop: [{id:'16-9',label:'16:9',w:1440,h:810,kind:'window'},{id:'16-10',label:'16:10',w:1440,h:900,kind:'window'},{id:'3-2',label:'3:2',w:1440,h:960,kind:'window'},{id:'fluid',label:'Fit window',w:null,h:null,kind:'window'}],
+  web:     [{id:'desktop',label:'Desktop',w:1280,h:800,kind:'browser'},{id:'wide',label:'Wide',w:1600,h:900,kind:'browser'},{id:'tablet',label:'Tablet',w:820,h:1180,kind:'tablet'},{...IPHONE,label:'iPhone'},{...PIXEL,label:'Android'}]
+};
+SETS.cross = SETS.web;
+const PRESETS = SETS[CONFIG.surface];
+const HAS_RATIO = CONFIG.surface==='web' || CONFIG.surface==='cross' || CONFIG.showRatioChanger;
+const HAS_PHONE = PRESETS.some(p=>p.native);
+const root=document.documentElement.style; root.setProperty('--brand',CONFIG.brand); root.setProperty('--brand-ink',CONFIG.brandInk);
+{const ST=CONFIG.style||{}, M={font:'--app-font',ink:'--ink-app',muted:'--muted-app',press:'--press',ease:'--ease-out',drawer:'--ease-drawer',fast:'--dur-fast',enter:'--dur-enter'};   // style layer: see references/STYLE-LAYER.md
+ for(const k in M) if(ST[k]!=null) root.setProperty(M[k],ST[k]);
+ if(ST.radii) ['sm','md','lg','xl'].forEach((n,i)=>root.setProperty('--r-'+n,ST.radii[i]+'px'));}
+
+/* ===== Product state ===== */
+const SEED=[
+  {id:'beach',name:'Beach trip',hue:184,members:['You','Maya','Tom'],expenses:[{t:'Dinner',payer:'You',amt:42},{t:'Taxi',payer:'Maya',amt:18},{t:'Groceries',payer:'Tom',amt:27.5}]},
+  {id:'flat',name:'Flat 4B',hue:32,members:['You','Maya','Sam','Jo'],expenses:[{t:'Internet',payer:'You',amt:30},{t:'Cleaning',payer:'Jo',amt:48},{t:'Water',payer:'Maya',amt:22.5}]}
+];
+const initial = () => ({route:CONFIG.start, anim:false, email:'', emailErr:'', busy:false, tip:0, groupId:'beach', loading:false,
+  amount:'', paidBy:'You', amtErr:'', saving:false, reminders:true,
+  groups:JSON.parse(JSON.stringify(SEED)),
+  opts:Object.fromEntries(CONFIG.toggles.map(t=>[t.key,t.options[0].id]))});
+let state = initial(), timer = 0, curPlat = null;
+
+const view = {presetId:null, fitWidth:false, open:false, frame:(new URLSearchParams(location.search).get('frame')||'auto')};
+const $ = s => document.querySelector(s);
+const appEl=$('#app'), device=$('#device');
+const isOffline = () => state.opts.connection==='offline';
+const returning = () => state.opts.persona==='returning';
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=n=>(n<0?'-':'')+'€'+Math.abs(n).toFixed(2);
+const NAV=[{id:'groups',label:'Groups',icon:'users'},{id:'settle',label:'Balances',icon:'scale'},{id:'settings',label:'Settings',icon:'gear'}];
+const ONB=['splash','signin','tutorial'];
+const ROOTS=['groups','settle','settings'];
+const BACK={signin:'splash',tutorial:'signin',group:'groups',add:'group',done:'settle'};
+const ICONS={
+  users:'<circle cx="9" cy="8" r="3.2"/><path d="M2.8 19c.6-3.3 3.1-5 6.2-5s5.6 1.7 6.2 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.3c2.3.3 4 1.8 4.6 4.7"/>',
+  scale:'<path d="M12 4v16M6 20h12M4 8h16M4 8l-2.3 5.5a3.5 3.5 0 0 0 4.6 0L4 8zM20 8l-2.3 5.5a3.5 3.5 0 0 0 4.6 0L20 8z"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  chevL:'<path d="m14.5 5-7 7 7 7"/>', arrowL:'<path d="M19 12H5m6-6-6 6 6 6"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+  money:'<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.5c-.6-.9-1.5-1.4-2.7-1.4-1.6 0-2.7.9-2.7 2.1 0 2.9 5.8 1.3 5.8 4.1 0 1.3-1.2 2.2-3.1 2.2-1.4 0-2.5-.5-3.1-1.5M12 6.6v10.8"/>'
+};
+const I=(n,s=22)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+const groupOf=id=>state.groups.find(g=>g.id===id)||state.groups[0];
+
+/* balance math (simulated) */
+function netsOf(g){
+  const net={}; g.members.forEach(m=>net[m]=0);
+  const total=g.expenses.reduce((a,e)=>a+e.amt,0), share=total/g.members.length;
+  g.members.forEach(m=>net[m]-=share);
+  g.expenses.forEach(e=>net[e.payer]+=e.amt);
+  if(returning() && net['You']>0 && net['Maya']<0){
+    const adj=Math.min(net['You'], -net['Maya']); net['You']-=adj; net['Maya']+=adj;
+  }
+  Object.keys(net).forEach(k=>{ if(Math.abs(net[k])<0.005) net[k]=0; });
+  return net;
+}
+function transfersOf(g){
+  const net=netsOf(g), debt=[], cred=[];
+  Object.entries(net).forEach(([m,v])=>{ if(v<-0.005) debt.push({m,v:-v}); else if(v>0.005) cred.push({m,v}); });
+  debt.sort((a,b)=>b.v-a.v); cred.sort((a,b)=>b.v-a.v);
+  const out=[];
+  let i=0,j=0;
+  while(i<debt.length&&j<cred.length){
+    const amt=Math.min(debt[i].v,cred[j].v);
+    if(amt>0.005) out.push({from:debt[i].m,to:cred[j].m,amt});
+    debt[i].v-=amt; cred[j].v-=amt;
+    if(debt[i].v<0.005)i++; if(cred[j].v<0.005)j++;
+  }
+  return out;
+}
+const myNet=g=>netsOf(g)['You']||0;
+const moneyHTML=(n,cls='')=>`<span class="money ${cls} ${Math.abs(n)<0.005?'sq':n>0?'pos':'neg'}">${eur(n)}</span>`;
+const initials=n=>n==='You'?'Y':n[0].toUpperCase();
+
+function platformOf(){
+  const p=PRESETS.find(x=>x.id===view.presetId)||PRESETS[0];
+  if(p.kind==='phone') return p.notch==='punch'?'android':'ios';
+  if(p.kind==='tablet') return 'web';
+  return 'desktop';
+}
+
+/* ---------- screens ---------- */
+function splashHTML(){
+  return `<section class="splash"><div class="slogo" aria-hidden="true">${CONFIG.mark}</div>
+    <h2>Settle up without the math.</h2>
+    <p>Add what you paid, see who owes whom, and settle in one tap.</p>
+    <button class="cta block" data-act="goSignin" style="background:#fff;color:var(--deep)">Continue</button>
+    <span class="sim">Interactive demo · simulated, no account is created</span></section>`;
+}
+function signinHTML(s){
+  return `<section class="onb"><div class="onbin"><h1>Sign in to Split</h1>
+    <p class="muted">Use any email. Nothing is sent anywhere — this is a demo.</p>
+    <label class="field"><span>Email</span><input id="email" type="email" inputmode="email" placeholder="you@example.com" value="${esc(s.email)}" autocomplete="off" aria-invalid="${s.emailErr?'true':'false'}"></label>
+    ${s.emailErr?`<p class="err" role="alert">${s.emailErr}</p>`:''}
+    <button class="cta block" data-act="signin" ${s.busy?'disabled':''}>${s.busy?'Signing in…':'Continue'}</button>
+    <button class="link" data-act="demo">Continue with demo data</button></div></section>`;
+}
+const TIPS=[['Add what you paid','Log a dinner, a taxi or the shared internet bill in a few taps.'],
+  ['See who owes whom','Split keeps one running balance per group, no spreadsheets.'],
+  ['Settle in one tap','Split shows the shortest transfer list and marks it paid when you meet up.']];
+function tutorialHTML(s){
+  const [t,b]=TIPS[s.tip];
+  return `<section class="onb"><div class="onbin" style="padding-top:44px;gap:18px"><p class="sim" style="color:var(--ink2)">Step ${s.tip+1} of 3</p>
+    <div class="tip enter"><span class="tnum">${s.tip+1}</span><div><b>${t}</b><span>${b}</span></div></div>
+    <div class="dots">${TIPS.map((_,i)=>`<i ${i===s.tip?'data-on':''}></i>`).join('')}</div>
+    <button class="cta block" data-act="nexttip">${s.tip<2?'Next':'Get started'}</button>
+    <button class="link" data-act="skiptip">Skip</button></div></section>`;
+}
+function groupsHTML(s,p){
+  const rows=s.groups.map(g=>{
+    const n=myNet(g);
+    return `<button class="gcard" data-act="open" data-id="${esc(g.id)}">
+      <span class="gswatch" style="--h:${g.hue}" aria-hidden="true">${esc(g.name.slice(0,1))}</span>
+      <div class="ginfo"><b>${esc(g.name)}</b><span>${g.members.length} people · ${g.expenses.length} expense${g.expenses.length===1?'':'s'}</span></div>
+      <div style="text-align:right"><span class="glabel">${Math.abs(n)<0.005?'':n>0?'you are owed':'you owe'}</span><br>${Math.abs(n)<0.005?'<span class="money sq">Settled</span>':moneyHTML(n)}</div></button>`;
+  }).join('');
+  const owed=s.groups.reduce((a,g)=>a+Math.max(0,myNet(g)),0);
+  const owedN=s.groups.filter(g=>myNet(g)>0.005).length;
+  const sum = owed>0.005
+    ? `<div class="gsum" role="status" aria-live="polite"><span class="glabel">You are owed</span><div class="gsumrow"><b class="money big pos">${eur(owed)}</b><span class="muted">across ${owedN} group${owedN===1?'':'s'}</span></div></div>`
+    : `<div class="gsum" role="status" aria-live="polite"><span class="glabel">All square</span><p class="muted">Nobody owes anything right now.</p></div>`;
+  return `<div class="wrap"><div class="head"><div>${['ios','web'].includes(p)?'<h1>Groups</h1>':''}<p class="hello">Ava · ${s.groups.length} group${s.groups.length===1?'':'s'}</p></div></div>
+    ${s.groups.length?sum+`<div class="ggrid">${rows}</div>`:`<div class="empty">${I('users',64)}<b>No groups yet</b><span>Start a trip to add your first shared bill.</span></div>`}
+    <p class="note" style="padding:14px 2px">Balances are seeded sample data for this demo.</p></div>`;
+}
+function groupHTML(s,p,off){
+  const g=groupOf(s.groupId), n=myNet(g), total=g.expenses.reduce((a,e)=>a+e.amt,0);
+  const rows=g.expenses.map(e=>`<div class="erow" style="border-top-color:var(--line)">
+      <span class="avatar ${e.payer==='You'?'you':''}" aria-hidden="true">${initials(e.payer)}</span>
+      <div class="ei"><b>${esc(e.t)}</b><span>${e.payer==='You'?'You paid':esc(e.payer)+' paid'} · ${eur(e.amt)}</span></div>
+      <span class="money">${eur(e.amt)}</span></div>`).join('');
+  const body = s.loading ? '<div class="sk"></div>'.repeat(3) : (g.expenses.length
+    ? `<div class="card" aria-busy="false">${rows}</div>`
+    : `<div class="card" style="padding:0">${''}</div><div class="empty">${I('money',64)}<b>Nothing here yet</b><span>Add the first expense for this group.</span></div>`);
+  return `<div class="wrap"><div class="gtop"><div><h2>${esc(g.name)}</h2><span class="glabel">${g.members.length} people · ${g.expenses.length} expense${g.expenses.length===1?'':'s'}</span></div>
+      <div class="gtotal">total<span class="money">${eur(total)}</span></div></div>
+    ${off?'<p class="banner" role="status">You’re offline. Adding an expense is paused until you reconnect.</p>':''}
+    <div class="card" style="margin-bottom:12px"><div class="row"><span>Your balance</span>${Math.abs(n)<0.005?'<span class="money sq">Settled</span>':moneyHTML(n)}</div></div>
+    ${body}</div>
+    <div class="foot"><button class="cta" data-act="add">${I('plus',18)}Add expense</button></div>`;
+}
+function addHTML(s,p,off){
+  const g=groupOf(s.groupId);
+  const amt=parseFloat(s.amount)||0, each=amt/g.members.length;
+  const chip=v=>`<button type="button" data-act="chip" data-v="${v}" aria-pressed="${amt===v}">€${v}</button>`;
+  const CHIPS=[10,20,40,50];
+  return `<div class="wrap"><div class="amtbox ${s.amtErr?'bad':''}"><span>€</span>
+      <input id="amount" inputmode="decimal" placeholder="0" value="${esc(s.amount)}" aria-label="Amount" aria-invalid="${s.amtErr?'true':'false'}" maxlength="8"></div>
+    <div class="chips">${CHIPS.map(chip).join('')}</div>
+    ${s.amtErr?`<p class="err" role="alert" style="text-align:center;margin-bottom:6px">${s.amtErr}</p>`:''}
+    <p class="note" style="text-align:center;margin-bottom:16px">Split equally · ${g.members.length} people · <span id="each" class="num">${eur(each)}</span> each</p>
+    <p class="glabel" style="margin:0 0 6px 2px">Paid by</p>
+    <div class="seg" role="group" aria-label="Paid by">${g.members.map(m=>`<button type="button" data-act="payer" data-v="${esc(m)}" aria-pressed="${s.paidBy===m}">${esc(m)}</button>`).join('')}</div>
+    ${off?'<p class="banner" role="status">You’re offline. Saving is paused until you reconnect.</p>':''}
+    <p class="note" style="margin-top:14px">Expense save and balance math are simulated in this demo.</p></div>
+    <div class="foot"><button class="cta" data-act="save" ${s.saving?'disabled':''}>${s.saving?'Saving…':'Save expense'}</button></div>`;
+}
+function settleHTML(s,p,off){
+  const blocks=s.groups.map(g=>{
+    const tr=transfersOf(g);
+    const rows=tr.length?tr.map(t=>{
+      const yours=t.from==='You'||t.to==='You';
+      const who=t.from==='You'?`You owe ${t.to}`:t.to==='You'?`${t.from} owes you`:`${t.from} owes ${t.to}`;
+      return `<div class="brow"><span class="avatar ${t.from==='You'?'you':''}" aria-hidden="true">${initials(t.from==='You'?t.to:t.from)}</span>
+        <div class="bi"><b>${esc(who)}</b><span>${yours?'one transfer settles it':esc(g.name)}</span></div>
+        ${moneyHTML(t.to==='You'?t.amt:(t.from==='You'?-t.amt:t.amt),'')}</div>`;
+    }).join(''):`<div class="brow"><div class="bi"><b>All square</b><span>Nobody owes anything here</span></div><span class="money sq">Settled</span></div>`;
+    return `<p class="glabel" style="margin:14px 0 6px 2px">${esc(g.name)}</p><div class="card" style="padding:4px 16px">${rows}</div>`;
+  }).join('');
+  const anyOwed=s.groups.some(g=>transfersOf(g).length>0);
+  return `<div class="wrap">${['ios','web'].includes(p)?'<h1 style="padding:14px 0 0">Balances</h1>':''}
+    ${off?'<p class="banner" role="status">You’re offline. Marking settled is paused until you reconnect.</p>':''}
+    ${blocks}<p class="note" style="margin:14px 2px">Shortest transfer list, computed from seeded demo data.</p></div>
+    <div class="foot">${anyOwed?'':`<button class="cta" data-act="settle" ${off?'':'disabled'}>Mark settled</button>`}${anyOwed?`<button class="cta" data-act="settle">Mark settled</button>`:`<p class="note" style="text-align:center">Everything is settled already.</p>`}</div>`;
+}
+function doneHTML(s,p){
+  return `<div class="wrap"><section class="done"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="42"/><path d="M30 50l12 12 24-26"/></svg>
+    <h2>All settled</h2><p class="muted">Every transfer in both groups is marked paid.</p>
+    <p class="note">Settlement record is simulated. Nothing was sent anywhere.</p>
+    <button class="cta" data-act="newtrip">Start a new trip</button>
+    <button class="link" data-act="restart">Restart demo</button></section></div>`;
+}
+function settingsHTML(s,p){
+  return `<div class="wrap">${['ios','web'].includes(p)?'<h1 style="padding:14px 0 4px">Settings</h1>':''}
+    <div class="card" style="margin:10px 0"><div class="row"><span>Name</span><span class="muted">Ava</span></div>
+      <div class="row"><span>Email</span><span class="muted">${s.email?esc(s.email):'Not signed in'}</span></div>
+      <div class="row"><span>Currency</span><span class="muted">EUR (€)</span></div></div>
+    <div class="card" style="margin:10px 0"><div class="row"><span>Payment reminders</span><label class="sw"><input type="checkbox" data-act="reminders" ${s.reminders?'checked':''} aria-label="Reminders"><i></i></label></div></div>
+    <p class="note" style="margin:2px 2px 10px">Reminders are simulated in this demo.</p>
+    <button class="link" data-act="signout">Sign out</button></div>`;
+}
+
+/* ---------- platform chrome ---------- */
+function headerHTML(s,p,r){
+  const isRoot=ROOTS.includes(s.route);
+  if(p==='ios') return isRoot?`<header class="tbar"><span class="ttl"></span></header>`:`<header class="tbar"><button class="ibtn" data-act="back" aria-label="Back">${I('chevL',22)}</button><span class="ttl">${esc(r.label)}</span><span class="ibtn" aria-hidden="true"></span></header>`;
+  if(p==='android') return `<header class="tbar apbar">${isRoot?'':`<button class="ibtn" data-act="back" aria-label="Back">${I('arrowL',22)}</button>`}<h1>${esc(r.label)}</h1></header>`;
+  if(p==='web') return `<header class="webbar"><span class="wbrand"><span class="logo sm" aria-hidden="true">${CONFIG.mark}</span>Split</span>
+    <nav class="wnav" aria-label="Main">${NAV.map(ni=>`<button class="wnav-b" data-act="tab" data-tab="${ni.id}" ${s.route===ni.id?'aria-current="true"':''}>${I(ni.icon,17)}${ni.label}</button>`).join('')}</nav></header>`;
+  return `<header class="dtbar"><h1>${esc(r.label)}</h1></header>`;
+}
+function sideHTML(s,p){
+  if(p!=='desktop') return '';
+  return `<aside class="side" aria-label="Sections"><div class="brand"><span class="logo" aria-hidden="true">${CONFIG.mark}</span>Split</div>
+    ${NAV.map(ni=>`<button class="snav" data-act="tab" data-tab="${ni.id}" ${s.route===ni.id?'aria-current="true"':''}>${I(ni.icon,19)}${ni.label}</button>`).join('')}
+    <span class="foot">Clickable demo<br>Simulated expense log</span></aside>`;
+}
+function tabbarHTML(s,p){
+  if(!['ios','android'].includes(p)||!ROOTS.includes(s.route)) return '';
+  return `<nav class="tabbar ${p}" aria-label="Main">${NAV.map(ni=>`<button class="tb" data-act="tab" data-tab="${ni.id}" ${s.route===ni.id?'aria-current="true"':''}><span class="tbic">${I(ni.icon,21)}</span><span>${ni.label}</span></button>`).join('')}</nav>`;
+}
+const statusHTML=p=>['ios','android'].includes(p)?`<div class="fake-status" aria-hidden="true"><span>9:41</span><span>${p==='ios'?'5G · 100%':'100%'}</span></div>`:'';
+
+function screenHTML(s,p,off){
+  switch(s.route){
+    case 'splash': return splashHTML();
+    case 'signin': return signinHTML(s);
+    case 'tutorial': return tutorialHTML(s);
+    case 'groups': return groupsHTML(s,p);
+    case 'group': return groupHTML(s,p,off);
+    case 'add': return addHTML(s,p,off);
+    case 'settle': return settleHTML(s,p,off);
+    case 'done': return doneHTML(s,p);
+    default: return settingsHTML(s,p);
+  }
+}
+
+/* ---------- render ---------- */
+function render(){
+  const s=state, p=platformOf(), off=isOffline(), r=ROUTES.find(x=>x.id===s.route)||ROUTES[0];
+  const old=appEl.querySelector('.scroll'), keepTop=(old&&appEl.dataset.route===s.route)?old.scrollTop:0;
+  if(s.anim) appEl.setAttribute('data-anim',''); else appEl.removeAttribute('data-anim');
+  let html;
+  if(ONB.includes(s.route)) html=statusHTML(p)+screenHTML(s,p,off);
+  else{
+    const isRoot=ROOTS.includes(s.route);
+    const backTo=BACK[s.route]||'groups', backLabel=(ROUTES.find(x=>x.id===backTo)||{label:'Back'}).label;
+    const crumb=(!isRoot&&(p==='desktop'||p==='web'))?`<button class="crumb" data-act="back">${I('chevL',16)}<span>${esc(backLabel)}</span></button>`:'';
+    html=statusHTML(p)+`<div class="frame">${sideHTML(s,p)}<div class="col">${headerHTML(s,p,r)}<div class="scroll" id="scr">${crumb}${screenHTML(s,p,off)}</div>${tabbarHTML(s,p)}</div></div>`;
+  }
+  appEl.dataset.p=p; appEl.dataset.route=s.route; appEl.innerHTML=html; s.anim=false; curPlat=p;
+  const sc=appEl.querySelector('.scroll'); if(sc&&keepTop) sc.scrollTop=keepTop;
+  const amt=appEl.querySelector('#amount'); if(amt) amt.focus();
+  syncPanel();
+}
+let toastT=0;
+function toast(msg){const t=$('#toast'); if(!t) return; t.textContent=msg; t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'),2200);}
+function go(id,o={}){ clearTimeout(timer); state.route=id; state.anim=o.anim!==false; render(); }
+function restart(){ clearTimeout(timer); state=initial(); render(); }
+
+appEl.addEventListener('input',e=>{
+  if(e.target.id==='email'){ state.email=e.target.value; }
+  if(e.target.id==='amount'){
+    state.amount=e.target.value.replace(/[^\d.,]/g,''); state.amtErr='';
+    const g=groupOf(state.groupId), each=(parseFloat(state.amount)||0)/g.members.length;
+    const eachEl=appEl.querySelector('#each'); if(eachEl) eachEl.textContent=eur(each);
+  }
+});
+appEl.addEventListener('change',e=>{ if(e.target.dataset.act==='reminders'){ state.reminders=e.target.checked; toast(state.reminders?'Reminders on':'Reminders off'); } });
+appEl.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]'); if(!a) return;
+  const k=a.dataset.act, s=state;
+  if(k==='goSignin'){ return go('signin'); }
+  if(k==='signin'){
+    const f=appEl.querySelector('#email'); if(f) s.email=f.value.trim();
+    if(!s.email){ s.emailErr='Enter your email address'; render(); const b=appEl.querySelector('#email'); if(b) b.focus(); return; }
+    if(!/^\S+@\S+\.\S+$/.test(s.email)){ s.emailErr='Enter an email like you@example.com'; render(); return; }
+    s.emailErr=''; s.busy=true; render();
+    timer=setTimeout(()=>{ s.busy=false; s.tip=0; go('tutorial'); },700); return;
+  }
+  if(k==='demo'){ s.email=''; s.tip=0; return go('tutorial'); }
+  if(k==='nexttip'){ if(s.tip<2){ s.tip++; render(); } else go('groups'); return; }
+  if(k==='skiptip'){ return go('groups'); }
+  if(k==='tab'){ return go(a.dataset.tab); }
+  if(k==='back'){ return go(BACK[s.route]||'groups'); }
+  if(k==='open'){
+    s.groupId=a.dataset.id; s.loading=true; go('group');
+    timer=setTimeout(()=>{ s.loading=false; if(s.route==='group') render(); },300); return;
+  }
+  if(k==='add'){ s.amount=''; s.paidBy='You'; s.amtErr=''; return go('add'); }
+  if(k==='chip'){ s.amount=a.dataset.v; s.amtErr=''; return render(); }
+  if(k==='payer'){ s.paidBy=a.dataset.v; return render(); }
+  if(k==='save'){
+    const amt=parseFloat(s.amount);
+    if(!s.amount || !isFinite(amt) || amt<=0){ s.amtErr='Enter an amount above €0'; render(); return; }
+    if(isOffline()){ return toast('Can’t save while offline'); }
+    s.saving=true; render();
+    timer=setTimeout(()=>{
+      const g=groupOf(s.groupId); g.expenses.push({t:'Shared expense',payer:s.paidBy,amt:Math.round(amt*100)/100});
+      s.saving=false; s.amount=''; s.paidBy='You'; toast('Expense added'); go('group');
+    },600); return;
+  }
+  if(k==='settle'){
+    if(isOffline()) return toast('Can’t mark settled while offline');
+    return go('done');
+  }
+  if(k==='newtrip'){ s.groups.forEach(g=>g.expenses=[]); s.groupId='beach'; return go('group'); }
+  if(k==='restart'||k==='signout') return restart();
+});
+$('#ratio').addEventListener('click',()=>setTimeout(()=>{ if(platformOf()!==curPlat) render(); },0));
+
+/* ===== Control panel ===== */
+const pad2=n=>String(n+1).padStart(2,'0');
+function syncPanel(){
+  const list=$('#routes'), top=list.scrollTop, groups=[];
+  ROUTES.forEach((r,i)=>{let g=groups.find(x=>x.name===r.group); if(!g) groups.push(g={name:r.group,items:[]}); g.items.push([r,i]);});
+  list.innerHTML=groups.map(g=>`<div class="grp">${g.name}</div><div class="rgrid">`+g.items.map(([r,i])=>`<button class="rb" data-route="${r.id}" aria-current="${state.route===r.id}"><b>${pad2(i)}</b>${r.label}</button>`).join('')+'</div>').join('');
+  list.scrollTop=top;
+  const cur=list.querySelector('[aria-current=true]'); if(cur) cur.scrollIntoView({block:'nearest'});
+  const row=(label,key,opts,val,attr)=>`<div class="ctrl"><span>${label}</span><div class="seg" role="group" aria-label="${label}">${opts.map(o=>`<button ${attr}="${key}" data-val="${o.id}" aria-pressed="${val===o.id}">${o.label}</button>`).join('')}</div></div>`;
+  $('#ctrls').innerHTML=CONFIG.toggles.map(t=>row(t.label,t.key,t.options,state.opts[t.key],'data-tog')).join('')+fbRow();   // device frame follows its auto rule and the ?frame= URL parameter; no panel toggle
+  const sb=$('#soundBtn'); sb.hidden=!CONFIG.sound; sb.setAttribute('aria-pressed',state.sound); sb.textContent=state.sound?'🔊 Sound on':'🔇 Sound off';
+}
+$('#routes').addEventListener('click',e=>{const b=e.target.closest('[data-route]'); if(b){go(b.dataset.route); if(document.body.dataset.layout!=='wide') setOpen(false);}});
+$('#ctrls').addEventListener('click',e=>{
+  const t=e.target.closest('[data-tog]');
+  if(t){ state.opts[t.dataset.tog]=t.dataset.val; const cfg=CONFIG.toggles.find(x=>x.key===t.dataset.tog); if(cfg.restart) go(state.opts.persona==='returning'?'home':CONFIG.start); else render(); }
+});
+$('#ctrls').addEventListener('change',e=>{ if(e.target.id==='fbToggle') fbSetMode(e.target.checked); });
+$('#soundBtn').addEventListener('click',()=>{state.sound=!state.sound; syncPanel();});   // UI only: wire real audio here if the brief needs it
+$('#resetBtn').addEventListener('click',restart);
+function setOpen(v){view.open=v; document.body.toggleAttribute('data-open',v); document.querySelector('[data-presenter-toggle]').setAttribute('aria-expanded',v);}
+document.querySelector('[data-presenter-toggle]').addEventListener('click',()=>setOpen(!view.open));
+$('#closeInspector').addEventListener('click',()=>setOpen(false)); $('#scrim').addEventListener('click',()=>setOpen(false));
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select,[contenteditable]')||e.metaKey||e.ctrlKey||e.altKey) return;   // never steal typing
+  if(e.key==='Escape') setOpen(false);
+  const i=ROUTES.findIndex(r=>r.id===state.route);
+  if(e.key==='ArrowRight') go(ROUTES[Math.min(i+1,ROUTES.length-1)].id,{anim:false});   // keyboard-initiated: no animation
+  if(e.key==='ArrowLeft')  go(ROUTES[Math.max(i-1,0)].id,{anim:false});
+  if(e.key.toLowerCase()==='r') restart();
+});
+
+/* ===== Viewer-adaptive layout. Chooses by the size actually available, never by user-agent. ===== */
+const MIN_LEGIBLE=0.55;
+function pickDefault(){
+  const vw=innerWidth, vh=innerHeight;
+  if(vw<640||vh<460) return (PRESETS.find(p=>p.native)||PRESETS[0]).id;       // phone-sized viewer
+  if(vw<1100){const c=PRESETS.filter(p=>p.w&&p.w<=(vw-32)*1.1).sort((a,b)=>b.w-a.w)[0]; return (c||PRESETS[0]).id;}
+  return PRESETS[0].id;
+}
+const ratioOf=p=>`${+(p.h/p.w*9).toFixed(1)}:9`;   // phones: 852/393 -> 19.5:9
+function renderRatio(){
+  const el=$('#ratio'); el.hidden=!HAS_RATIO; if(!HAS_RATIO) return;
+  el.innerHTML=PRESETS.map(p=>`<button class="chip" role="radio" title="${p.w?`${p.w} × ${p.h}`:'Fills the window'}" data-preset="${p.id}" aria-checked="${p.id===view.presetId}">${p.label}${p.w?`<span class="dim">${p.kind==='phone'?ratioOf(p):`${p.w}×${p.h}`}</span>`:''}</button>`).join('');
+  const on=el.querySelector('[aria-checked=true]'); if(on) on.scrollIntoView({inline:'center',block:'nearest'});   // keep the active size visible on phones
+}
+$('#ratio').addEventListener('click',e=>{const b=e.target.closest('[data-preset]'); if(!b) return; view.presetId=b.dataset.preset; view.fitWidth=false; renderRatio(); layout();}); // layout only: never re-render the app
+$('#fitToggle').addEventListener('click',()=>{view.fitWidth=!view.fitWidth; layout();});
+
+let raf=0; const schedule=()=>{cancelAnimationFrame(raf); raf=requestAnimationFrame(layout);};
+function framedBox(preset,availW,availH,maxS=1){   // outer device size + scale that fits the stage
+  const kind=preset.kind, padX={phone:24,tablet:28}[kind]||0, padY=padX+(kind==='browser'||kind==='window'?38:0);
+  const ow=(preset.w||availW)+padX, oh=(preset.h||Math.max(300,availH-padY))+padY;
+  return {ow,oh,s:Math.min(maxS,availW/ow,availH/oh)};
+}
+function layout(){
+  const preset=PRESETS.find(p=>p.id===view.presetId)||PRESETS[0], b=document.body, vw=innerWidth;
+  const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+  const mobile=touch&&Math.min(innerWidth,innerHeight)<=500;      // phones only: tablets and desktops never scroll
+  // Card layout on any landscape tablet/desktop window from 900px (incl. small 16:9 such as 960x540); drawer on portrait tablets; sheet on phones
+  const name= !mobile&&vw>=900&&vw>innerHeight?'wide':vw>=640?'medium':'compact';
+  b.dataset.layout=name; b.dataset.viewer=mobile?'mobile':'large'; if(!mobile) view.fitWidth=false;
+  const shell=$('.shell');
+  if(name==='wide'){   // design width 1100-1440px, scaled to the window; design height follows the aspect (min 600) so there is never a letterbox or a scrollbar
+    let S=vw/Math.min(1440,Math.max(1100,vw)), DW=vw/S, DH=innerHeight/S;
+    if(DH<600){S=innerHeight/600; DW=vw/S; DH=600;}
+    shell.style.width=(DW-40)+'px'; shell.style.height=(DH-40)+'px'; shell.style.transform=`translate(${20*S}px,${20*S}px) scale(${S})`;
+  }else{ shell.style.width=shell.style.height=shell.style.transform=''; }
+  b.dataset.rails= name!=='wide'?'none':(preset.w&&preset.w>700?'right':'both');   // wide desktop frames need the width: drop the left rail
+  if(name==='wide'&&view.open) setOpen(false);                                      // the inspector is a column here, not a drawer
+  // 1) measure as framed, 2) decide whether the real screen should be filled instead
+  b.dataset.mode='framed';
+  const compactViewer= name==='compact' || innerHeight<460;
+  let pad=name==='compact'?8:16; stage.style.setProperty('--pad',pad+'px');
+  let sw=stage.clientWidth, sh=stage.clientHeight;
+  let box=framedBox(preset,sw-2*pad,sh-2*pad);
+  const canFill=preset.kind==='phone'&&preset.native;
+  // Fill (no bezel, 1:1) on phone-sized viewers, or when the frame would be too small to read. Width is capped at the preset width,
+  // so a wide-short pane gets a centred phone-width column instead of a stretched layout.
+  const immersive=canFill&&(view.frame==='off'||(view.frame==='auto'&&(compactViewer||(name!=='wide'&&box.s<MIN_LEGIBLE))));
+  let kind=preset.kind, ow=box.ow, oh=box.oh, s=box.s;
+  if(immersive){
+    b.dataset.mode='immersive'; pad=0; stage.style.setProperty('--pad','0px');
+    sw=stage.clientWidth; sh=stage.clientHeight; kind='none'; ow=Math.min(sw,preset.w); oh=sh; s=1;
+  }else if(mobile&&s<MIN_LEGIBLE&&view.fitWidth){ s=Math.min(1,(sw-2*pad)/ow); }   // phones only: trade height for legibility, stage scrolls vertically
+  device.dataset.kind=kind; device.dataset.notch=(!immersive&&preset.notch)||'none';
+  device.style.width=ow+'px'; device.style.height=oh+'px'; device.style.zoom=s;   // zoom (layout zoom) instead of transform:scale keeps product text crisp at every size
+  fit.style.width=ow*s+'px'; fit.style.height=oh*s+'px';
+  $('#urlText').textContent=CONFIG.name.toLowerCase().replace(/\s+/g,'')+'.app';
+  $('#scaleLabel').textContent=immersive?'True size':`${Math.round(s*100)}%`;
+  const showHint=!immersive&&(s<MIN_LEGIBLE||(mobile&&view.fitWidth));
+  $('#hint').toggleAttribute('data-on',showHint);
+  $('#hintText').textContent=`Shown at ${Math.round(s*100)}%. `+(mobile?(innerWidth<innerHeight&&preset.w>preset.h?'Rotate your device or pinch to zoom.':'Pinch to zoom or pick a smaller size.'):'Scaled to fit your screen. Pick a smaller size or enlarge the window.');
+  $('#fitToggle').textContent=view.fitWidth?'Fit screen':'Fit width';
+}
+new ResizeObserver(schedule).observe(stage); addEventListener('resize',schedule); addEventListener('orientationchange',schedule);
+if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ // soft keyboard: shrink the shell, but not while the user pinch-zooms
+  if(visualViewport.scale<=1.01) document.documentElement.style.setProperty('--vvh',visualViewport.height+'px'); schedule();});
+
+/* ===== Client feedback: comment mode + changes.txt export ===== */
+/* Tap the Comments button in the toolbar: hovering highlights product elements, clicking one
+   opens a comment box. Export downloads changes.txt with a locator per comment (screen,
+   route, visible text, CSS selector, nearest heading, demo state) so a designer/developer
+   can find exactly what the client meant. Marks are view-only: they clear when the app
+   re-renders (a restart or state flip), never stored. */
+const FB = { on:false, comments:[] };
+
+/* pick the element a comment is really about: a control or labeled element beats
+   its deepest svg path or nested span */
+const FB_PICK = "[data-act],button,a[href],label,input,select,textarea";
+function fbPick(t){
+  if(!(t instanceof Element)) return null;
+  const hit = t.closest(FB_PICK);
+  if(hit) return hit;
+  if(t.ownerSVGElement) return t.ownerSVGElement;
+  return t;
+}
+
+function fbRow(){
+  const n = FB.comments.length;
+  return `<div class="ctrl"><label class="fb-row"><span class="fb-sw"><input type="checkbox" id="fbToggle" ${FB.on?"checked":""} aria-label="Comment mode"><i></i></span><span>Comments${FB.on?" · tap an element":""}</span></label></div>
+  <div class="ctrl"><span id="fbCount">${n ? n + (n===1 ? " comment" : " comments") : "No comments yet"}</span><button class="fb-export" id="fbExport" ${n ? "" : "disabled"}>↓ changes.txt</button></div>`;
+}
+
+/* the panel switch is the single toggle; syncPanel re-renders it with the live state */
+function fbSyncFab(){
+  const t = document.getElementById("fbToggle");
+  if(t) t.checked = FB.on;
+}
+
+function fbSetMode(on){
+  FB.on = on;
+  appEl.classList.toggle("fb-mode", on);
+  if(!on){ fbHover(null); fbClose(); }
+  fbSyncFab();
+  syncPanel();
+}
+
+function fbHover(el){
+  if(FB.hoverEl && FB.hoverEl !== el) FB.hoverEl.classList.remove("fb-hover");
+  FB.hoverEl = el || null;
+  if(FB.hoverEl) FB.hoverEl.classList.add("fb-hover");
+}
+
+function fbClose(){
+  if(FB.pop){ FB.pop.remove(); FB.pop = null; FB.popEl = null; FB.popInfo = null; FB.popExisting = null; }
+}
+
+/* stable CSS selector relative to #app: ids short-circuit; otherwise a tagged
+   nth-of-type path with non-fb classes, readable and reproducible in file search */
+function fbSel(el){
+  if(el.id) return "#" + el.id;
+  const parts = [];
+  let n = el;
+  while(n && n !== appEl){
+    let s = n.tagName.toLowerCase();
+    if(n.id){ parts.unshift(s + "#" + n.id); break; }
+    const p = n.parentElement;
+    if(p){
+      const same = Array.from(p.children).filter(c => c.tagName === n.tagName);
+      if(same.length > 1) s += ":nth-of-type(" + (same.indexOf(n) + 1) + ")";
+    }
+    const cl = typeof n.className === "string" ? n.className.trim().split(/\s+/).filter(c => c && !/^fb-/.test(c)) : [];
+    if(cl.length) s += "." + cl.join(".");
+    parts.unshift(s);
+    n = n.parentElement;
+  }
+  return parts.length ? "#app " + parts.join(" > ") : "#app";
+}
+
+function fbHeading(el){
+  if(el.matches("h1,h2,h3,h4")) return el.textContent.trim().replace(/\s+/g," ").slice(0,60);
+  let best = null;
+  appEl.querySelectorAll("h1,h2,h3,h4").forEach(h => {
+    if(h !== el && (h.compareDocumentPosition(el) & 4)) best = h;   // h precedes or contains el
+  });
+  const r = ROUTES.find(x => x.id === state.route);
+  return best ? best.textContent.trim().replace(/\s+/g," ").slice(0,60) : (r ? r.label : state.route);
+}
+
+function fbInfo(el){
+  const text = (el.getAttribute("aria-label") || el.getAttribute("alt")) ||
+    (el.textContent || "").trim().replace(/\s+/g," ").slice(0,80);
+  const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).filter(c => c && !/^fb-/.test(c)) : [];
+  return {
+    screen: (ROUTES.find(x => x.id === state.route) || {label: state.route}).label,
+    route: "#" + state.route,
+    text,
+    el: el.tagName.toLowerCase() + (cls.length ? "." + cls.join(".") : ""),
+    sel: fbSel(el),
+    heading: fbHeading(el),
+    stateText: CONFIG.toggles.map(t => {
+      const o = t.options.find(v => v.id === state.opts[t.key]);
+      return t.label + "=" + (o ? o.label : state.opts[t.key]);
+    }).join(" · ")
+  };
+}
+
+function fbOpenPopover(existing, el, info, x, y){
+  fbClose();
+  const pop = document.createElement("div");
+  pop.className = "fb-pop";
+  pop.innerHTML = `<div class="fb-pop-h"><b>${existing ? "Comment #" + existing.n : "New comment"}</b>
+    <button class="fb-pop-x" aria-label="Close">✕</button></div>
+    <textarea placeholder="What should change here?"></textarea>
+    <div class="fb-pop-a"><span class="fb-pop-loc">${info.el}</span>
+    <button class="fb-del"${existing ? "" : " hidden"}>Delete</button>
+    <button class="fb-save">Save</button></div>`;
+  document.body.appendChild(pop);
+  const r = pop.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + "px";
+  pop.style.top = Math.max(8, Math.min(y + 14, innerHeight - r.height - 8)) + "px";
+  FB.pop = pop; FB.popEl = el; FB.popInfo = info; FB.popExisting = existing || null;
+  const ta = pop.querySelector("textarea");
+  ta.value = existing ? existing.note : "";
+  ta.focus();
+  pop.querySelector(".fb-pop-x").addEventListener("click", fbClose);
+  pop.querySelector(".fb-save").addEventListener("click", () => {
+    const note = ta.value.trim();
+    if(!note){ fbClose(); return; }
+    if(FB.popExisting) FB.popExisting.note = note;
+    else FB.comments.push(Object.assign({ n: FB.comments.length + 1, note }, FB.popInfo, { node: el }));
+    if(FB.popEl) FB.popEl.classList.add("fb-marked");
+    fbClose(); syncPanel();
+  });
+  pop.querySelector(".fb-del").addEventListener("click", () => {
+    if(FB.popExisting) FB.comments = FB.comments.filter(c => c !== FB.popExisting);
+    if(FB.popEl) FB.popEl.classList.remove("fb-marked");
+    fbClose(); syncPanel();
+  });
+}
+
+function fbExport(){
+  if(!FB.comments.length) return;
+  const name = CONFIG.name;
+  const stamp = new Date().toISOString().slice(0,16).replace("T"," ");
+  const lines = [
+    "CHANGES - " + name,
+    "Exported: " + stamp + "  ·  " + FB.comments.length + " comment(s)",
+    "Each comment locates the exact element: screen and route, visible text, a",
+    "CSS selector relative to this file, the nearest heading, and the demo state.",
+    "------------------------------------------------------------", ""
+  ];
+  FB.comments.forEach(c => {
+    lines.push("[C" + c.n + "] " + c.note);
+    lines.push("    Screen:    " + c.screen + "  (route " + c.route + ")");
+    lines.push("    Element:   <" + c.el + ">" + (c.text ? '  "' + c.text + '"' : ""));
+    lines.push("    Selector:  " + c.sel);
+    lines.push("    Near:      " + c.heading);
+    lines.push("    State:     " + c.stateText);
+    lines.push("");
+  });
+  const txt = lines.join("\n");
+  let ok = false;
+  try{
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([txt], {type:"text/plain;charset=utf-8"}));
+    a.download = "changes.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    ok = true;
+  }catch(err){}
+  if(ok) toast("changes.txt downloaded");
+  else if(navigator.clipboard) navigator.clipboard.writeText(txt)
+    .then(() => toast("changes.txt copied to clipboard"), () => toast("Export failed - copy comments from the panel"));
+  else toast("Export failed - copy comments from the panel");
+}
+
+appEl.addEventListener("mouseover", e => {
+  if(!FB.on || FB.pop) return;
+  const p = fbPick(e.target);
+  fbHover(p === appEl ? null : p);
+});
+appEl.addEventListener("mouseleave", () => fbHover(null));
+
+/* capture phase: while comment mode is on, product taps select instead of navigate;
+   the shell (panel, toolbar, scrim) stays fully live */
+document.addEventListener("click", e => {
+  if(!FB.on) return;
+  if(e.target.closest("#inspector, .fb-pop")) return;
+  if(!e.target.closest("#app")){
+    if(FB.pop && !e.target.closest("#inspector, .fb-pop")) fbClose();
+    return;
+  }
+  e.preventDefault(); e.stopPropagation();
+  fbHover(null);
+  const el = fbPick(e.target);
+  if(!el || el === appEl){ if(FB.pop) fbClose(); return; }
+  const info = fbInfo(el);
+  const existing = FB.comments.find(c => c.route === info.route && c.sel === info.sel);
+  fbOpenPopover(existing, el, info, e.clientX, e.clientY);
+}, true);
+
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape" && FB.pop){ e.stopPropagation(); fbClose(); }
+}, true);
+
+$('#ctrls').addEventListener("click", e => { if(e.target.closest("#fbExport")) fbExport(); });
+
+/* ===== Boot ===== */
+const tl=Array.isArray(CONFIG.tagline)?CONFIG.tagline:[CONFIG.tagline,''];
+$('#brandMark').textContent=$('#miniMark').textContent=CONFIG.mark;
+$('#brandName').textContent=$('#toolbarName').textContent=$('#pName').textContent=CONFIG.name.toLowerCase()===CONFIG.name?CONFIG.name:CONFIG.name;
+$('#brandTag').innerHTML=`${tl[0]}${tl[1]?`<em>${tl[1]}</em>`:''}`; $('#brandSummary').textContent=CONFIG.summary; $('#notes').textContent=CONFIG.notes;
+const p0=PRESETS[0], devLabel=CONFIG.deviceLabel||(p0.w?`${p0.kind==='phone'?`${p0.label} · ${p0.w} × ${p0.h}`:`${{tablet:'Tablet',browser:'Browser',window:'Window'}[p0.kind]} ${p0.w} × ${p0.h}`}`:'Fit window');
+$('#brandStats').innerHTML=[`${ROUTES.length} screens`,`${new Set(ROUTES.map(r=>r.group)).size} flows`,devLabel].map(t=>`<span>${t}</span>`).join('');
+document.body.dataset.ratio=HAS_RATIO?'on':'off';
+view.presetId=pickDefault(); renderRatio(); render(); layout();
+window.__mockup={state:()=>JSON.parse(JSON.stringify(state)),view:()=>({...view}),go,PRESETS,fb:()=>FB.comments.map(c=>({n:c.n,note:c.note,route:c.route,sel:c.sel}))};   // used by scripts/check_viewports.py
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# .github/FUNDING.yml — Interactive Product Demo
+
+# Replace each URL with your real page before committing.
+# GitHub shows a "Sponsor" button on the repo homepage when this file exists.
+
+custom:
+  - "https://gumroad.com/l/YOUR-PRODUCT-DEMO-SLUG"
+  - "https://www.patreon.com/YOUR-USERNAME"
+  - "https://hobenakicoffee.com/en/YOUR-SLUG"
+  - "https://github.com/sponsors/YOUR-USERNAME"   # waitlist only for Bangladesh
+
+# Up to 4 custom URLs are allowed. If a URL contains a colon, quote it.
