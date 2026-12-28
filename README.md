@@ -40,11 +40,9 @@ More phone/tablet shots are in `assets/`.
 
 ---
 
-## Watch the tour
+[![Watch the 29-second tour](assets/video-poster.jpg)](https://github.com/user-attachments/assets/e3261ef1-1cca-4bd4-92d6-baabea7a712e)
 
-https://github.com/user-attachments/assets/e3261ef1-1cca-4bd4-92d6-baabea7a712e
-
-or open `assets/demo-tour.mp4` directly.
+▶ Tap the image to watch. [Direct MP4](assets/demo-tour.mp4)
 
 ---
 
